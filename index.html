@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kerim Kur'an - Dijital Meal</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="style.css">
+  <style>
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+.card { border-radius: 12px; border: none; }
+#ayatText { font-family: 'Georgia', serif; min-height: 150px; display: flex; align-items: center; justify-content: center; }
+#sureList .list-group-item { cursor: pointer; transition: 0.2s; }
+#sureList .list-group-item:hover { bg-color: #f8f9fa; color: #0d6efd; }
+#sureList .active { background-color: #0d6efd !important; }
+.italic { font-style: italic; }
+  </style>
+</head>
+<body class="bg-light">
+
+<nav class="navbar navbar-dark bg-primary mb-4 shadow-sm">
+    <div class="container">
+        <span class="navbar-brand mb-0 h1">Kerim Kur'an <small class="fw-light ms-2">Erhan Aktaş Çevirisi</small></span>
+        <button class="btn btn-outline-light btn-sm" onclick="getRandomAyat()">
+            <i class="bi bi-shuffle"></i> Rastgele Oku
+        </button>
+    </div>
+</nav>
+
+<div class="container">
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card shadow-sm mb-3">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <h5 id="sureTitle" class="mb-0 text-primary">Fâtiha Sûresi</h5>
+                    <div class="progress w-50" style="height: 10px;">
+                        <div id="progressBar" class="progress-bar bg-success" role="progressbar" style="width: 0%"></div>
+                    </div>
+                </div>
+                <div class="card-body p-4 text-center">
+                    <div id="ayatContainer">
+                        <h2 id="ayatNumber" class="text-muted small mb-3">Ayet: 1</h2>
+                        <p id="ayatText" class="fs-4 fw-normal lh-base italic">Rahmeti Bol ve Kesintisiz Olan Allah’ın Adıyla</p>
+                    </div>
+                    
+                    <div id="footnoteSection" class="mt-4 p-3 bg-light border-start border-4 border-warning text-start d-none">
+                        <small class="text-muted fw-bold">Dipnot:</small>
+                        <p id="footnoteText" class="small mb-0"></p>
+                    </div>
+                </div>
+                <div class="card-footer bg-white d-flex justify-content-between">
+                    <button class="btn btn-outline-secondary" onclick="prevAyat()"><i class="bi bi-chevron-left"></i> Önceki</button>
+                    <span id="ayatCountInfo" class="align-self-center fw-bold">1 / 7</span>
+                    <button class="btn btn-outline-secondary" onclick="nextAyat()">Sonraki <i class="bi bi-chevron-right"></i></button>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <label class="form-label fw-bold">Sıralama Biçimi</label>
+                    <select id="sortOrder" class="form-select mb-3" onchange="renderSureList()">
+                        <option value="kuran">Kur'an Sırasına Göre</option>
+                        <option value="alfabetik">Alfabetik Sıra</option>
+                        <option value="inis">İniş Sırasına Göre</option>
+                    </select>
+                    
+                    <div class="list-group list-group-flush overflow-auto" style="max-height: 500px;" id="sureList">
+                        </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+  <script>
+let currentSureIndex = 0; // Kur'an sırasına göre index
+let currentAyatIndex = 0;
+
+function init() {
+    renderSureList();
+    displayAyat();
+}
+
+function renderSureList() {
+    const sortType = document.getElementById('sortOrder').value;
+    const listContainer = document.getElementById('sureList');
+    listContainer.innerHTML = '';
+
+    let sortedList = [...surelerData];
+
+    if (sortType === 'alfabetik') {
+        sortedList.sort((a, b) => a.isim.localeCompare(b.isim));
+    } else if (sortType === 'inis') {
+        sortedList.sort((a, b) => a.inisSirasi - b.inisSirasi);
+    }
+
+    sortedList.forEach(sure => {
+        const btn = document.createElement('button');
+        btn.className = `list-group-item list-group-item-action ${sure.id === surelerData[currentSureIndex].id ? 'active' : ''}`;
+        btn.innerHTML = `<span class="badge bg-light text-dark me-2">${sure.id}</span> ${sure.isim}`;
+        btn.onclick = () => selectSure(sure.id - 1);
+        listContainer.appendChild(btn);
+    });
+}
+
+function selectSure(index) {
+    currentSureIndex = index;
+    currentAyatIndex = 0;
+    displayAyat();
+    renderSureList();
+}
+
+function displayAyat() {
+    const sure = surelerData[currentSureIndex];
+    const ayet = sure.ayetler[currentAyatIndex];
+
+    document.getElementById('sureTitle').innerText = `${sure.isim} Sûresi`;
+    document.getElementById('ayatNumber').innerText = `Ayet: ${ayet.no}`;
+    document.getElementById('ayatText').innerText = ayet.metin;
+    document.getElementById('ayatCountInfo').innerText = `${currentAyatIndex + 1} / ${sure.ayetler.length}`;
+
+    // İlerleme Çubuğu
+    const progress = ((currentAyatIndex + 1) / sure.ayetler.length) * 100;
+    document.getElementById('progressBar').style.width = `${progress}%`;
+
+    // Dipnot Kontrolü
+    const footnoteSection = document.getElementById('footnoteSection');
+    if (ayet.dipnot) {
+        footnoteSection.classList.remove('d-none');
+        document.getElementById('footnoteText').innerText = ayet.dipnot;
+    } else {
+        footnoteSection.classList.add('d-none');
+    }
+}
+
+function nextAyat() {
+    if (currentAyatIndex < surelerData[currentSureIndex].ayetler.length - 1) {
+        currentAyatIndex++;
+        displayAyat();
+    } else if (currentSureIndex < 113) {
+        currentSureIndex++;
+        currentAyatIndex = 0;
+        displayAyat();
+        renderSureList();
+    }
+}
+
+function prevAyat() {
+    if (currentAyatIndex > 0) {
+        currentAyatIndex--;
+        displayAyat();
+    } else if (currentSureIndex > 0) {
+        currentSureIndex--;
+        currentAyatIndex = surelerData[currentSureIndex].ayetler.length - 1;
+        displayAyat();
+        renderSureList();
+    }
+}
+
+function getRandomAyat() {
+    currentSureIndex = Math.floor(Math.random() * 114);
+    currentAyatIndex = Math.floor(Math.random() * surelerData[currentSureIndex].ayetler.length);
+    displayAyat();
+    renderSureList();
+}
+
+document.addEventListener('DOMContentLoaded', init);
+    
+  </script>
+</body>
+</html>
